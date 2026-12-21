@@ -191,7 +191,7 @@
 <style>
   .dots {
     position: fixed;
-    top: 0;
+    top: var(--nav-h);
     left: 0;
     bottom: 0;
     width: 40vw;
@@ -254,7 +254,7 @@
 
   .title-bar {
     position: fixed;
-    top: var(--gap);
+    top: calc(var(--gap) + var(--nav-h));
     left: 0;
     right: 0;
     z-index: 50;

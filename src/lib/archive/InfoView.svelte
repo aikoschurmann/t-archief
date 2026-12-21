@@ -247,8 +247,8 @@
   .book:hover { opacity: 0.8; }
 
   @media (max-width: 768px) {
-    /* Room at the bottom for the fixed bottom bar, so the photo and its caption stay visible */
-    .info { padding-top: calc(var(--gap) * 3); padding-bottom: calc(var(--gap) * 4 + var(--bar) + env(safe-area-inset-bottom, 0px)); row-gap: calc(var(--gap) * 3); }
+    /* Room at the top for the fixed nav */
+    .info { padding-top: calc(var(--gap) * 3 + var(--nav-h)); padding-bottom: calc(var(--gap) * 4 + env(safe-area-inset-bottom, 0px)); row-gap: calc(var(--gap) * 3); }
     .intro, .rows, .quote, .cta, .photo { grid-column: 1 / 7; grid-row: auto; }
     .name { width: calc((100% - 6px * 5) / 6 * 2 + 6px); }
     .photo { position: static; order: 1; }

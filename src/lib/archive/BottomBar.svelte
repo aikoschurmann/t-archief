@@ -66,7 +66,7 @@
       </div>
     </div>
 
-    <!-- Closed: Home · Info · Menu (contact is in the menu). On project pages "Home" is "Terug". -->
+    <!-- Closed: Home · Info · Menu at the top (contact is in the menu). On project pages "Home" is "Terug". -->
     <div class="bottom-row">
       <div class="name" class:current={page === 'home' && !open}>
         <a href="/" class="name-link" onclick={close}>{back && !open ? '← Terug' : open ? STUDIO : 'Home'}</a>
@@ -122,25 +122,25 @@
     }
     .overlay.open { opacity: 1; pointer-events: auto; }
 
+    /* Phones: the nav sits at the top, clear of the status bar, and the menu opens downward */
     .mobile {
       display: grid;
-      /* viewport-fit=cover lets the page reach the screen edge; stay above the home indicator */
-      bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px));
+      top: calc(var(--gap) + env(safe-area-inset-top, 0px));
+      bottom: auto;
       z-index: 80;
-      align-items: end;
+      align-items: start;
       pointer-events: none;
     }
     .mobile > * { pointer-events: auto; }
-    /* A white strip behind the bar, so the page doesn't show between and under the cells.
-       With viewport-fit=cover (index.html) bottom: 0 is the real screen edge, so the strip
-       also fills the area under the browser toolbar and home indicator. */
+    /* A white strip behind the bar, from the top edge down, so the page doesn't show
+       between and above the cells */
     .mobile::before {
       content: '';
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 0;
-      height: calc(var(--bar) + var(--gap) * 2 + env(safe-area-inset-bottom, 0px));
+      top: 0;
+      height: calc(var(--bar) + var(--gap) * 2 + env(safe-area-inset-top, 0px));
       background: var(--bg);
       z-index: -1;
     }
@@ -148,9 +148,11 @@
     .left, .right {
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
+      justify-content: flex-start;
       min-width: 0;
     }
+    /* The always-visible row comes first; what the menu reveals grows below it */
+    .bottom-row, .toggle { order: -1; }
     .left { grid-column: 1 / 5; align-items: flex-end; }
     .right { grid-column: 5 / 7; }
 
@@ -165,7 +167,7 @@
     .open .grow { grid-template-rows: 1fr; }
 
     /* 1. The name cell widens from columns 1–2 to the whole left half */
-    .bottom-row { display: flex; gap: 6px; width: 100%; align-items: flex-end; }
+    .bottom-row { display: flex; gap: 6px; width: 100%; align-items: flex-start; }
     .info-mobile { flex: none; width: calc(50% - 3px); }
     .open .info-mobile { display: none; }
 
@@ -180,9 +182,9 @@
     .name.current { background: var(--fg); color: var(--bg); }
     .name-link { display: flex; align-items: center; min-height: var(--bar); padding: 0 6px; }
 
-    /* 2. Links grow upward one by one */
-    .link { margin-bottom: 0; }
-    .open .link { margin-bottom: 6px; transition-duration: 250ms; transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+    /* 2. Links grow downward one by one */
+    .link { margin-top: 0; }
+    .open .link { margin-top: 6px; transition-duration: 250ms; transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
     .open .link:nth-child(1) { transition-delay: 350ms; }
     .open .link:nth-child(2) { transition-delay: 480ms; }
     .open .link:nth-child(3) { transition-delay: 610ms; }
@@ -191,9 +193,9 @@
     .section { color: var(--mid); }
 
     /* 3. Info panels and the bio expand, 4. then their text fades in */
-    .panel-wrap { margin-bottom: 0; }
+    .panel-wrap { margin-top: 0; }
     .open .panel-wrap, .open .bio-wrap { transition-duration: 400ms; transition-delay: 520ms; }
-    .open .panel-wrap { margin-bottom: 6px; }
+    .open .panel-wrap { margin-top: 6px; }
     .panel {
       background: var(--cell-solid);
       padding: 6px;

@@ -12,6 +12,7 @@
   /* Archive grid */
   --gap: 12px;
   --bar: 20px;
+  --nav-h: 0px; /* phones only: room for the nav at the top */
   --label: 12px;
   --cell: #f0f0f0;
   --cell-hover: #e4e4e4;
@@ -61,6 +62,8 @@
 @media (max-width: 768px) {
   /* Phones: 6 columns, 6px apart (measured from the reference site) */
   .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 6px; }
+  /* Phones: the nav (Home · Info · Menu) sits at the top; fixed things below it shift down by this */
+  :root { --nav-h: calc(var(--bar) + var(--gap) + env(safe-area-inset-top, 0px)); }
 }
 
 *, *::before, *::after { 

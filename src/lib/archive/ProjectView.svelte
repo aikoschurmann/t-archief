@@ -289,7 +289,7 @@
   /* Phones: the strip above replaces the desktop layout */
   .m-dots {
     position: fixed;
-    top: 0;
+    top: var(--nav-h);
     left: 0;
     width: 44px;
     bottom: 0;
@@ -314,7 +314,7 @@
 
   .m-top {
     position: fixed;
-    top: calc(var(--gap) + env(safe-area-inset-top, 0px));
+    top: calc(var(--gap) + var(--nav-h));
     left: 0;
     right: 0;
     z-index: 50;
