@@ -128,7 +128,9 @@
   }
 
   @media (max-width: 768px) {
-    .index { padding-top: calc(var(--gap) * 3); padding-bottom: calc(var(--gap) * 3 + var(--bar)); }
+    /* Rows stack from the top; without align-content the extra height of min-height: 100vh
+       is shared between the rows and opens big gaps around the Vrij werk heading */
+    .index { padding-top: calc(var(--gap) * 3); padding-bottom: calc(var(--gap) * 3 + var(--bar)); align-content: start; }
     .list { grid-column: 1 / 7; }
     .heading { grid-column: 1 / 4; }
     .name { grid-column: 1 / 6; }
