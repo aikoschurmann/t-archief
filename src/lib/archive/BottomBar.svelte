@@ -124,22 +124,23 @@
 
     .mobile {
       display: grid;
-      bottom: var(--gap);
+      /* viewport-fit=cover lets the page reach the screen edge; stay above the home indicator */
+      bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px));
       z-index: 80;
       align-items: end;
       pointer-events: none;
     }
     .mobile > * { pointer-events: auto; }
     /* A white strip behind the bar, so the page doesn't show between and under the cells.
-       It runs 200px past the bottom edge: phone browsers draw the page under their own
-       toolbar and home indicator, and that area should be solid white too. */
+       With viewport-fit=cover (index.html) bottom: 0 is the real screen edge, so the strip
+       also fills the area under the browser toolbar and home indicator. */
     .mobile::before {
       content: '';
       position: fixed;
       left: 0;
       right: 0;
-      bottom: -200px;
-      height: calc(var(--bar) + var(--gap) * 2 + 200px);
+      bottom: 0;
+      height: calc(var(--bar) + var(--gap) * 2 + env(safe-area-inset-bottom, 0px));
       background: var(--bg);
       z-index: -1;
     }

@@ -23,7 +23,7 @@
 <style>
   .bar {
     position: fixed;
-    top: var(--gap);
+    top: calc(var(--gap) + env(safe-area-inset-top, 0px));
     left: 0;
     right: 0;
     z-index: 50;
