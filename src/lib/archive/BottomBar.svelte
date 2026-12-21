@@ -118,9 +118,12 @@
       background: rgba(255, 255, 255, 0.92);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 300ms var(--ease);
+      /* Hidden, not just transparent, while closed: iOS Safari would take an invisible
+         full-screen layer as the colour for the areas above and below the page */
+      visibility: hidden;
+      transition: opacity 300ms var(--ease), visibility 0s linear 300ms;
     }
-    .overlay.open { opacity: 1; pointer-events: auto; }
+    .overlay.open { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity 300ms var(--ease); }
 
     /* Phones: the nav sits at the top, clear of the status bar, and the menu opens downward */
     .mobile {

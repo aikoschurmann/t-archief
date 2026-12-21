@@ -2,7 +2,6 @@
 :root {
   --body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --brand: var(--body);
-  --noise-opacity: 0;
 
   --bg: #ffffff;
   --fg: #000000;
@@ -74,6 +73,7 @@
 
 html { 
   scroll-behavior: smooth; 
+  background: var(--bg);
 }
 
 body {
@@ -87,15 +87,9 @@ body {
   position: relative;
 }
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 9999;
-  opacity: var(--noise-opacity);
-}
+/* No full-screen fixed overlay here (there used to be a film-grain layer, switched off): iOS
+   Safari colours the areas above and below the page after the fixed element touching that
+   edge, and a transparent full-screen layer let the page show through there. */
 
 a {
   text-decoration: none;
