@@ -130,14 +130,16 @@
       pointer-events: none;
     }
     .mobile > * { pointer-events: auto; }
-    /* A white strip behind the bar, so the page doesn't show between and under the cells */
+    /* A white strip behind the bar, so the page doesn't show between and under the cells.
+       It runs 200px past the bottom edge: phone browsers draw the page under their own
+       toolbar and home indicator, and that area should be solid white too. */
     .mobile::before {
       content: '';
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 0;
-      height: calc(var(--bar) + var(--gap) * 2);
+      bottom: -200px;
+      height: calc(var(--bar) + var(--gap) * 2 + 200px);
       background: var(--bg);
       z-index: -1;
     }
