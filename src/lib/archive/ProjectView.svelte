@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { WorkItem } from '../utils/workLoader';
-  import { palette, displaySrc, srcsetFor, pad, photoDotColours, swatch, aspectRatio } from './media';
+  import { displaySrc, srcsetFor, pad, photoDotColours, projectSwatches, aspectRatio } from './media';
   import Strip from './Strip.svelte';
   import { navigate } from './router.svelte';
   import { altFor } from '../site';
@@ -18,7 +18,7 @@
   let raf = 0;
 
   $effect(() => {
-    swatches = palette(item.images, 5).map(swatch);
+    swatches = projectSwatches(item.images, 5);
   });
 
   $effect(() => onIndex(current));

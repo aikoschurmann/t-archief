@@ -1,0 +1,17 @@
+{
+  "title": "Who's looking back",
+  "category": "Portret",
+  "year": 2026,
+  "order": 10,
+  "image_order": [
+    "looking-back-01",
+    "looking-back-03",
+    "looking-back-02"
+  ],
+  "home": [
+    "looking-back-01",
+    "looking-back-03",
+    "looking-back-02"
+  ],
+  "section": "vrij"
+}

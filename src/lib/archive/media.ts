@@ -40,6 +40,7 @@ export function pad(n: number) {
 
 /** Hue (0–360) and saturation (0–1) of an `rgb(r, g, b)` string. */
 export function hueSat(rgb: string) {
+  if (isMono(rgb)) return { h: 0, s: 0 };
   const [r, g, b] = (rgb.match(/\d+/g) ?? ['0', '0', '0']).map(n => Number(n) / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -80,8 +81,18 @@ export function temperature(colour: string) {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/**
+ * Dot for black & white projects: a small sphere lit from the top left, shaded in two warm
+ * sepia tones (#241c15 and #ddd2c0) through a grainy error-diffusion dither. 40px so the
+ * grain is one device pixel on retina screens. It is a CSS background (an image), not a
+ * colour, so code that reads colours treats it as a neutral grey.
+ */
+export const MONO_DOT = 'url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoAQMAAAC2MCouAAAABlBMVEUkHBXd0sBWtuCPAAAA3klEQVR42o3Br0sDYRjA8e+7590PUAwGEREUgyCCCILJIGLZgg5xWAQNgiAIRrFcsoqzCFfMO1lcUBHXhaVdEr1LJuUuuO2FcT7+C34+qF7U4ak1OEL8xlxpDdUkQJYWZPIV1ZcGRFm/i1A2nU9Un0OINDlZl+p03o3g6dsuJrkerNziDd9DiLRfnZWx7HLPN5oWg5jTrFnB3pz/FjDNZbe9b7x0OH/Gd6+2ifTuxx+c/Tr4WT3kMSyXENfO77TFTC3epXamYmNyccGH3HGwBWZ0gg/YqANgAeHKxfzHHwq+UfR99fvDAAAAAElFTkSuQmCC") center / 100% 100%';
+export const isMono = (colour: string) => colour === MONO_DOT;
+
 export function toHex(colour: string) {
   if (HEX.test(colour)) return colour;
+  if (isMono(colour)) return '#808080';
   const [r, g, b] = (colour.match(/\d+/g) ?? ['128', '128', '128']).map(Number);
   return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
 }
@@ -147,7 +158,7 @@ async function computeProjectColours(works: WorkItem[]) {
     if (typeof manual === 'string' && HEX.test(manual)) return (result[w.id] = manual);
     const L = DOT.L[0] + (DOT.L[1] - DOT.L[0]) * (works.length > 1 ? i / (works.length - 1) : 0.5);
     const h = hues[i];
-    result[w.id] = h === null ? fromOklch(L, 0, 0) : dot(h, L);
+    result[w.id] = h === null ? MONO_DOT : dot(h, L);
   });
 
   return result;
@@ -228,7 +239,7 @@ const hueGap = (a: number, b: number) => {
 export async function photoDotColours(urls: string[]): Promise<string[]> {
   const palettes = urls.map(u => palette([u], 8));
   const SHADES = [0, 0.08, -0.08, 0.04, -0.04];
-  const GREYS = [0.5, 0.2, 0.8, 0.35, 0.65];
+  const GREYS = [0.5, 0, 1, 0.25, 0.75];
   const chosen: number[] = [];
   let greys = 0;
 
@@ -259,7 +270,10 @@ export async function photoDotColours(urls: string[]): Promise<string[]> {
  */
 const DOT = { C: 0.19, L: [0.6, 0.46] as const };
 const HUE_PULL = 15;
-const GREY_L = [0.5, 0.8] as const;
+// Black & white work: a warm sepia ladder from the dark to the light tone of MONO_DOT, wide
+// enough that neighbouring steps read as clearly different
+const GREY_L = [0.24, 0.86] as const;
+const SEPIA = { C: 0.022, h: 75 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -317,9 +331,21 @@ function settleHue(h: number, sourceL: number) {
   return h;
 }
 
-/** A grey from the one ladder all black & white work shares, `t` 0 (dark) to 1 (light). */
+/** A tone from the one ladder all black & white work shares, `t` 0 (dark) to 1 (light). */
 function grey(t: number) {
-  return fromOklch(GREY_L[0] + t * (GREY_L[1] - GREY_L[0]), 0, 0);
+  return fromOklch(GREY_L[0] + t * (GREY_L[1] - GREY_L[0]), SEPIA.C, SEPIA.h);
+}
+
+/**
+ * The small palette next to a project's title. Black & white sets would come out as a few
+ * near-identical mid greys, so they get the sepia ladder in even steps, dark to light.
+ */
+export function projectSwatches(urls: string[], count = 5): string[] {
+  const pal = palette(urls, count);
+  if (pal.length && pal.every(c => toOklch(c).C < 0.03)) {
+    return Array.from({ length: count }, (_, i) => grey(count > 1 ? i / (count - 1) : 0.5));
+  }
+  return pal.map(swatch);
 }
 
 /** A swatch: keeps the photo's own hue and lightness, but within the site's palette. */

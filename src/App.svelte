@@ -107,7 +107,7 @@
       <ProjectView item={activeWork} colour={colours[activeWork.id]} onIndex={i => (slide = i)} />
     {/key}
   {:else if page === 'info'}
-    <InfoView works={mainWorks} {lang} />
+    <InfoView works={mainWorks} portrait={works.find(w => w.id === 'looking-back')} {lang} />
   {:else if page === 'index'}
     <IndexView {works} {colours} />
   {:else}

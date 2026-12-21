@@ -3,9 +3,9 @@
   import { pad } from './media';
   import Frame from './Frame.svelte';
   import { navigate } from './router.svelte';
-  import { EMAIL, INSTAGRAM, INSTAGRAM_HANDLE, STUDIO, type Lang } from '../site';
+  import { EMAIL, INSTAGRAM, INSTAGRAM_HANDLE, PERSON, STUDIO, type Lang } from '../site';
 
-  let { works, lang = 'nl' }: { works: WorkItem[]; lang?: Lang } = $props();
+  let { works, portrait, lang = 'nl' }: { works: WorkItem[]; portrait?: WorkItem; lang?: Lang } = $props();
 
   // This page's own words, in both languages
   const TEXT = {
@@ -32,9 +32,16 @@
   };
   let t = $derived(TEXT[lang]);
 
-  // The photo follows the hovered project, like on the Index; the first one until then
+  // While a project is hovered its photo shows, like on the Index; otherwise a portrait of me
+  // (the first photo of "Who's looking back"), or the first project if that one is missing
   let hovered: WorkItem | undefined = $state();
-  let photo = $derived(hovered ?? works[0]);
+  const PORTRAIT = 'looking-back-01';
+  let photo = $derived.by(() => {
+    const w = hovered ?? (portrait ? undefined : works[0]);
+    if (w) return { id: w.id, href: w.href, title: w.title, src: w.home?.[0] ?? w.url };
+    const src = Object.keys(portrait!.files).find(url => portrait!.files[url] === PORTRAIT) ?? portrait!.images[0];
+    return { id: 'portrait', href: portrait!.href, title: `${PERSON}, ${STUDIO}`, src };
+  });
   // A short list of work, so the page leads somewhere; the Index has the rest
   let recent = $derived(works.slice(0, 5));
 
@@ -54,11 +61,11 @@
     <h1 class="statement">{t.statement}</h1>
   </header>
 
-  {#if photo?.url}
+  {#if photo?.src}
     <figure class="photo">
       <a href={photo.href} class="frame" aria-label={photo.title}>
         {#key photo.id}
-          <Frame src={photo.home?.[0] ?? photo.url} alt={photo.title} sizes="(max-width: 768px) 100vw, 33vw" />
+          <Frame src={photo.src} alt={photo.title} sizes="(max-width: 768px) 100vw, 33vw" />
         {/key}
       </a>
       <a href={photo.href} class="cell caption">{photo.title}</a>
@@ -97,7 +104,8 @@
           <ol class="work">
             {#each recent as w, i (w.id)}
               <li>
-                <a href={w.href} onmouseenter={() => (hovered = w)} onfocus={() => (hovered = w)}>
+                <a href={w.href} onmouseenter={() => (hovered = w)} onfocus={() => (hovered = w)}
+                  onmouseleave={() => (hovered = undefined)} onblur={() => (hovered = undefined)}>
                   <span class="num">{pad(i + 1)}</span>
                   <span class="title">{w.title}</span>
                   <span class="cat">{w.meta?.category ?? ''}</span>

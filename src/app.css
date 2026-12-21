@@ -187,3 +187,6 @@ hr.divider {
   .section-label { letter-spacing: 0.15em; font-size: 10px; }
   .section-title { font-size: clamp(32px, 8vw, 42px); letter-spacing: -0.02em; }
 }
+
+/* Keep the grain of the black & white project dot (MONO_DOT in media.ts) sharp when scaled */
+.dot, .m-dot { image-rendering: pixelated; }
