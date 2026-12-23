@@ -3,8 +3,9 @@
   import Frame from './Frame.svelte';
   import { wheelStepper } from './gestures';
 
+  // `content` is shown instead of the photo (a video) and is never cropped.
   // `ratio` (width / height) lets the strip decide per photo whether cropping it is fine
-  type Item = { src: string; alt: string; href?: string; ratio?: number };
+  type Item = { src: string; alt: string; href?: string; ratio?: number; content?: Snippet<[number]> };
 
   // Phones: a vertical strip of photo boxes (60% of the screen high, 6px apart), seen through
   // a window of one box, that follows the finger and glides to the next item on release.
@@ -15,8 +16,7 @@
     step = $bindable(0),
     loop = false,
     fit = 'cover',
-    viewH,
-    first
+    viewH
   }: {
     count: number;
     itemAt: (index: number) => Item;
@@ -24,7 +24,6 @@
     loop?: boolean;
     fit?: 'cover' | 'contain';
     viewH: number;
-    first?: Snippet; // shown instead of the first photo (a video)
   } = $props();
 
   const GAP = 6;
@@ -37,9 +36,9 @@
   // landscape photo losing most of its width.
   const CROP = 1.2;
 
-  function frameSize(ratio?: number) {
+  function frameSize(ratio?: number, whole = false) {
     if (!ratio || !boxW) return { width: boxW, height: boxH };
-    const grow = fit === 'cover' ? CROP : 1;
+    const grow = fit === 'cover' && !whole ? CROP : 1;
     const natural = Math.min(boxW, boxH * ratio);
     return { width: Math.min(boxW, natural * grow), height: Math.min(boxH, (natural / ratio) * grow) };
   }
@@ -50,7 +49,10 @@
   const SNAP = 0.85;
 
   let sizes = $derived.by(() => {
-    const raw = Array.from({ length: count }, (_, i) => ({ ratio: itemAt(i).ratio, ...frameSize(itemAt(i).ratio) }));
+    const raw = Array.from({ length: count }, (_, i) => {
+      const { ratio, content } = itemAt(i);
+      return { ratio, ...frameSize(ratio, !!content) };
+    });
     const tops: number[] = [];
     for (const width of [boxW, ...raw.map(r => r.width)].sort((a, b) => b - a)) {
       if (!tops.length || width < tops[tops.length - 1] * SNAP) tops.push(width);
@@ -143,7 +145,7 @@
   ontouchend={onEnd}
   ontouchcancel={onEnd}
 >
-  {#each slides as { key, src, alt, href } (key)}
+  {#each slides as { key, src, alt, href, content } (key)}
     {@const size = sizes[indexOf(key)] ?? { width: boxW, height: boxH }}
     <svelte:element
       this={href ? 'a' : 'div'}
@@ -156,8 +158,8 @@
       role={href ? undefined : 'presentation'}
     >
       <span class="fit" style:width="{size.width}px" style:height="{size.height}px">
-        {#if first && indexOf(key) === 0}
-          {@render first()}
+        {#if content}
+          {@render content(indexOf(key))}
         {:else}
           <Frame {src} {alt} sizes="100vw" />
         {/if}

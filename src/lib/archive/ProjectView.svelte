@@ -167,10 +167,9 @@
   <Strip
     bind:step={mStep}
     count={item.images.length}
-    itemAt={i => ({ src: item.images[i], alt: alt(i), ratio: ratios[item.images[i]] })}
+    itemAt={i => ({ src: item.images[i], alt: alt(i), ratio: ratios[item.images[i]], content: item.videoUrl && i === 0 ? film : undefined })}
     fit="contain"
     {viewH}
-    first={item.videoUrl ? film : undefined}
   />
 {/if}
 

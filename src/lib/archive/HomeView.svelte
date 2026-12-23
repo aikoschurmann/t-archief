@@ -106,6 +106,17 @@
     film.muted = !sound;
     if (film.paused) film.play().catch(() => {});
   }
+  // Phones keep the neighbouring slides ready, so there the film only runs while it's the one shown
+  $effect(() => {
+    if (!mobile || !film) return;
+    if (work?.videoUrl) film.play().catch(() => {});
+    else {
+      film.pause();
+      film.muted = true;
+      sound = false;
+    }
+  });
+
   // Where the film sits in the block, for the button on top of it
   let filmLeft = $derived((blockW - layout.reduce((sum, t) => sum + t.width, 0) - GAP * (layout.length - 1)) / 2);
   let filmBottom = $derived((blockH - (layout[0]?.height ?? 0)) / 2);
@@ -194,15 +205,21 @@
   </div>
 {/if}
 
+{#snippet phoneFilm(i: number)}
+  <span class="phone-film">
+    <video use:startSilent src={ordered[i].videoUrl} poster={displaySrc(ordered[i].images[0])} loop playsinline muted aria-label={ordered[i].title}></video>
+    <button class="cell" onclick={e => { e.preventDefault(); e.stopPropagation(); toggleSound(); }}>{sound ? 'Geluid uit' : 'Geluid aan'}</button>
+  </span>
+{/snippet}
+
 {#if mobile}
   <Strip
     bind:step
     count={ordered.length}
     itemAt={i => {
       const w = ordered[i];
-      // One picture per project here: for a film that is its poster, the last home pick
-      const src = (w.videoUrl ? w.home?.at(-1) : w.home?.[0]) ?? w.url;
-      return { src, alt: ordered[i].title, href: ordered[i].href, ratio: ratios[src] };
+      const src = w.home?.[0] ?? w.url;
+      return { src, alt: w.title, href: w.href, ratio: ratios[src], content: plays(w, src) ? phoneFilm : undefined };
     }}
     {viewH}
   />
@@ -329,6 +346,10 @@
     height: 100vh;
     align-items: center;
   }
+
+  .phone-film { position: relative; display: block; height: 100%; }
+  .phone-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .phone-film button { position: absolute; left: var(--gap); bottom: var(--gap); cursor: pointer; }
 
   .over {
     grid-column: 2 / 12;
