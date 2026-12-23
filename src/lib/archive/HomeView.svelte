@@ -117,6 +117,10 @@
     }
   });
 
+  let upcoming = $derived(
+    still || mobile || work?.videoUrl ? undefined : (ordered[current + 1]?.videoUrl ?? ordered[current - 1]?.videoUrl)
+  );
+
   // Where the film sits in the block, for the button on top of it
   let filmLeft = $derived((blockW - layout.reduce((sum, t) => sum + t.width, 0) - GAP * (layout.length - 1)) / 2);
   let filmBottom = $derived((blockH - (layout[0]?.height ?? 0)) / 2);
@@ -207,7 +211,7 @@
 
 {#snippet phoneFilm(i: number)}
   <span class="phone-film">
-    <video use:startSilent src={ordered[i].videoUrl} poster={displaySrc(ordered[i].images[0])} loop playsinline muted aria-label={ordered[i].title}></video>
+    <video use:startSilent src={ordered[i].phoneVideoUrl ?? ordered[i].videoUrl} poster={ordered[i].firstFrame ?? displaySrc(ordered[i].images[0])} preload="auto" loop playsinline muted aria-label={ordered[i].title}></video>
     <button class="cell" onclick={e => { e.preventDefault(); e.stopPropagation(); toggleSound(); }}>{sound ? 'Geluid uit' : 'Geluid aan'}</button>
   </span>
 {/snippet}
@@ -224,13 +228,17 @@
     {viewH}
   />
 {:else}
+{#if upcoming}
+  <!-- Loads the start of a film one project ahead, so it plays the moment you get there -->
+  {#key upcoming}<video class="ahead" src={upcoming} preload="auto" muted aria-hidden="true" tabindex="-1"></video>{/key}
+{/if}
 <div class="stage grid">
   {#if work}
     <a href={work.href} class="block" bind:clientWidth={blockW} bind:clientHeight={blockH}>
       {#each layout as { src, width, height } (src)}
         <span class="tile" style:width="{width}px" style:height="{height}px">
           {#if plays(work, src)}
-            <video use:startSilent src={work.videoUrl} poster={displaySrc(src)} loop playsinline muted aria-label={work.title}></video>
+            <video use:startSilent src={work.videoUrl} poster={work.firstFrame ?? displaySrc(src)} preload="auto" loop playsinline muted aria-label={work.title}></video>
           {:else}
             <Frame {src} alt={work.title} sizes="50vw" />
           {/if}
@@ -347,6 +355,7 @@
     align-items: center;
   }
 
+  .ahead { display: none; }
   .phone-film { position: relative; display: block; height: 100%; }
   .phone-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
   .phone-film button { position: absolute; left: var(--gap); bottom: var(--gap); cursor: pointer; }

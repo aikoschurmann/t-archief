@@ -7,6 +7,9 @@
 // originals stay on disk, out of git and out of the build.
 const variantFiles = import.meta.glob('/src/lib/assets/work/**/*_{sm,md,blur}.webp', { eager: true, query: '?url', import: 'default' });
 const videoFiles = import.meta.glob('/src/lib/assets/work/**/*.{mp4,MP4}', { eager: true, query: '?url', import: 'default' });
+// Beside a film: "<film>_phone.mp4", a lighter copy for phones, and "<film>_first.webp", its first
+// frame, shown while it loads
+const firstFrames = import.meta.glob('/src/lib/assets/work/**/*_first.webp', { eager: true, query: '?url', import: 'default' });
 const metaFiles = import.meta.glob('/src/lib/assets/work/**/meta.json', { eager: true });
 
 export type WorkItem = {
@@ -21,6 +24,8 @@ export type WorkItem = {
   title: string;
   url: string;
   videoUrl?: string;
+  phoneVideoUrl?: string;
+  firstFrame?: string;
   href?: string;
   images: string[];
   description?: string;
@@ -93,7 +98,12 @@ for (const path in videoFiles) {
   if (folderName === 'work') continue;
   const folderPath = parts.join('/') + '/' + folderName;
   ensureWork(folderPath, folderName);
+  if (/_phone\.mp4$/i.test(path)) {
+    worksData[folderPath].phoneVideoUrl = videoFiles[path] as string;
+    continue;
+  }
   worksData[folderPath].videoUrl = videoFiles[path] as string;
+  worksData[folderPath].firstFrame = firstFrames[path.replace(/\.mp4$/i, '_first.webp')] as string | undefined;
   worksData[folderPath].type = 'video';
 }
 

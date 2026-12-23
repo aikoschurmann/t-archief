@@ -4,6 +4,12 @@
 
 const CANONICAL_HOST = 'tarchief.studio';
 
+// Part of the Workers runtime: a stream whose length is known, so Content-Length is sent
+declare const FixedLengthStream: new (length: number) => TransformStream<Uint8Array, Uint8Array>;
+
+// Written in by the build (vite.config.ts): { "<file name without hash>": bytes }
+declare const __VIDEO_SIZES__: Record<string, number>;
+
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
@@ -25,17 +31,62 @@ async function serveVideo(request: Request, env: Env): Promise<Response> {
     return new Response(full.body, { status: 200, headers: out });
   }
 
-  const file = await full.arrayBuffer();
-  const size = file.byteLength;
+  // "/assets/film-Cw5iJ0rg.mp4" -> "film"
+  const name = decodeURIComponent(new URL(request.url).pathname).match(/([^/]+)-[\w-]{8}\.mp4$/)?.[1] ?? '';
+  let size = __VIDEO_SIZES__[name];
+  let body = full.body!;
+  if (!size) {
+    // Unknown size: read the whole file first (slower, same result)
+    const file = await full.arrayBuffer();
+    size = file.byteLength;
+    body = new Response(file).body!;
+  }
   const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
   const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
   if (start > end) {
+    await body.cancel();
     return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
   }
 
   out.set('Content-Range', `bytes ${start}-${end}/${size}`);
   out.set('Content-Length', String(end - start + 1));
-  return new Response(new Uint8Array(file, start, end - start + 1), { status: 206, headers: out });
+  const whole = start === 0 && end === size - 1;
+  return new Response(whole ? body : part(body, start, end), { status: 206, headers: out });
+}
+
+/** Passes on bytes start..end as they arrive, instead of waiting for the whole file. */
+function part(file: ReadableStream<Uint8Array>, start: number, end: number): ReadableStream<Uint8Array> {
+  const reader = file.getReader();
+  let at = 0;
+  const { readable, writable } = new FixedLengthStream(end - start + 1);
+  const writer = writable.getWriter();
+  (async () => {
+    try {
+      while (at <= end) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const from = Math.max(0, start - at);
+        const to = Math.min(value.length, end + 1 - at);
+        if (from < to) await writer.write(value.subarray(from, to));
+        at += value.length;
+      }
+      await writer.close();
+    } catch (e) {
+      await writer.abort(e).catch(() => {}); // the visitor left
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+  })();
+  return readable;
+}
+
+/** Files in /assets/ have a hash in their name and never change, so browsers may keep them. */
+function keep(response: Response): Response {
+  // A page instead of a file means the file isn't there (yet): never keep that
+  if (![200, 206].includes(response.status) || response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+  const kept = new Response(response.body, response);
+  kept.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return kept;
 }
 
 export default {
@@ -48,7 +99,7 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    if (url.pathname.endsWith('.mp4')) return serveVideo(request, env);
-    return env.ASSETS.fetch(request);
+    const response = await (url.pathname.endsWith('.mp4') ? serveVideo(request, env) : env.ASSETS.fetch(request));
+    return url.pathname.startsWith('/assets/') ? keep(response) : response;
   }
 };

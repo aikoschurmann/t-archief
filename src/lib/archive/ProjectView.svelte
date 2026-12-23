@@ -174,7 +174,7 @@
 {/if}
 
 {#snippet film()}
-  <Film src={item.videoUrl!} poster={item.images[0]} title={item.title} duration={item.meta?.duration} />
+  <Film src={(mobile && item.phoneVideoUrl) || item.videoUrl!} poster={item.images[0]} firstFrame={item.firstFrame} title={item.title} duration={item.meta?.duration} />
 {/snippet}
 
 <div class="project">

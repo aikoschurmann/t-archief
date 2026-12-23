@@ -6,7 +6,7 @@
   // play or pause; the labels and the progress line only show when paused or when the pointer
   // moves. It starts by itself, except for visitors who ask for less motion, and
   // returns to its still when it ends.
-  let { src, poster, title, duration: length = '' }: { src: string; poster: string; title: string; duration?: string } = $props();
+  let { src, poster, firstFrame, title, duration: length = '' }: { src: string; poster: string; firstFrame?: string; title: string; duration?: string } = $props();
 
   let box: HTMLDivElement;
   let video: HTMLVideoElement;
@@ -21,6 +21,11 @@
   // Browsers refuse sound before the visitor has clicked anything: then it starts muted and the
   // labels stay up, so the sound button is easy to find
   let silenced = $state(false);
+
+  // While it's about to start by itself, the film's own first frame stands in, so the picture
+  // doesn't jump when it does
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let starting = $state(!calm);
 
   let shown = $derived(paused || awake || (silenced && muted));
 
@@ -39,7 +44,7 @@
   }
 
   async function autoplay() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (calm) return;
     try {
       await video.play();
     } catch (e) {
@@ -50,7 +55,7 @@
       try {
         await video.play();
       } catch {
-        video.muted = silenced = false;
+        video.muted = silenced = starting = false;
         return;
       }
     }
@@ -64,7 +69,7 @@
 
   function ended() {
     if (document.fullscreenElement) document.exitFullscreen();
-    started = false;
+    started = starting = false;
     video.load(); // back to the still
   }
 
@@ -113,15 +118,15 @@
     bind:muted
     bind:duration
     {src}
-    poster={displaySrc(poster)}
+    poster={(starting && firstFrame) || displaySrc(poster)}
     playsinline
-    preload="metadata"
+    preload="auto"
     onended={ended}
   ></video>
 
   <button class="picture" onclick={toggle} aria-label={paused ? `Speel ${title} af` : 'Pauze'}></button>
 
-  {#if !started}
+  {#if !started && !starting}
     <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
   {/if}
 

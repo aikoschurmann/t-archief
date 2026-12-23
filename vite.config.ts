@@ -64,7 +64,21 @@ function archiveEditor(): Plugin {
   }
 }
 
+/**
+ * Size in bytes of every video, by file name, for the worker: it needs the size to send a part of
+ * a video right away, and Cloudflare doesn't pass it on. A name used twice is left out.
+ */
+function videoSizes(): Record<string, number> {
+  const files = fs.readdirSync(WORK_DIR, { recursive: true, encoding: 'utf8' }).filter(f => /\.mp4$/i.test(f))
+  const names = files.map(f => path.basename(f, path.extname(f)))
+  return Object.fromEntries(
+    files.map((f, i) => [names[i], fs.statSync(path.join(WORK_DIR, f)).size] as const)
+      .filter(([name]) => names.indexOf(name) === names.lastIndexOf(name)),
+  )
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __VIDEO_SIZES__: JSON.stringify(videoSizes()) },
   plugins: [svelte(), cloudflare(), archiveEditor()],
 })
