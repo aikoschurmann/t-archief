@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Frame from './Frame.svelte';
   import { wheelStepper } from './gestures';
 
@@ -14,7 +15,8 @@
     step = $bindable(0),
     loop = false,
     fit = 'cover',
-    viewH
+    viewH,
+    first
   }: {
     count: number;
     itemAt: (index: number) => Item;
@@ -22,6 +24,7 @@
     loop?: boolean;
     fit?: 'cover' | 'contain';
     viewH: number;
+    first?: Snippet; // shown instead of the first photo (a video)
   } = $props();
 
   const GAP = 6;
@@ -120,7 +123,9 @@
 
   // A drag shouldn't also count as a tap
   function onClick(e: MouseEvent) {
-    if (moved) e.preventDefault();
+    if (!moved) return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 </script>
 
@@ -147,11 +152,15 @@
       class:animate={!dragging}
       style:height="{boxH}px"
       style:transform="translateY({(key - step) * (boxH + GAP) + drag}px)"
-      onclick={onClick}
+      onclickcapture={onClick}
       role={href ? undefined : 'presentation'}
     >
       <span class="fit" style:width="{size.width}px" style:height="{size.height}px">
-        <Frame {src} {alt} sizes="100vw" />
+        {#if first && indexOf(key) === 0}
+          {@render first()}
+        {:else}
+          <Frame {src} {alt} sizes="100vw" />
+        {/if}
       </span>
     </svelte:element>
   {/each}

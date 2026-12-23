@@ -39,12 +39,12 @@
           onfocus={() => (hovered = w)}
         >
           <span class="name">
-            <span class="dot" style:--colour={colours[w.id]}></span>
+            <span class="dot" class:neutral={w.meta?.neutral} style:--colour={colours[w.id]}></span>
             <span class="cell title"><span class="num">{pad(i + 1)}</span>{w.title}</span>
           </span>
           <span class="cell cat">{w.meta?.category ?? ''}</span>
           <span class="cell year">{w.meta?.year ?? w.meta?.date ?? ''}</span>
-          <span class="cell count">{pad(w.images.length)}<span class="count-label">&nbsp;beelden</span></span>
+          <span class="cell count">{#if w.videoUrl}▶&#xFE0E;&nbsp;{w.meta?.duration ?? "Video"}{:else}{pad(w.images.length)}<span class="count-label">&nbsp;beelden</span>{/if}</span>
         </a>
       </li>
     {/each}
@@ -113,6 +113,7 @@
   }
   /* The index is a key to the colours, so every dot shows its own */
   .row:hover .dot, .row:focus-visible .dot { border-radius: 0; }
+  .dot.neutral { filter: grayscale(1); }
   .title { flex: 1; min-width: 0; }
   .num { color: var(--mid); margin-right: 12px; font-variant-numeric: tabular-nums; }
   .cat { grid-column: 5 / 7; }

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { cubicInOut } from 'svelte/easing';
   import type { WorkItem } from '../utils/workLoader';
-  import { aspectRatio } from './media';
+  import { aspectRatio, displaySrc } from './media';
   import Frame from './Frame.svelte';
   import Strip from './Strip.svelte';
   import { wheelStepper } from './gestures';
@@ -50,7 +50,7 @@
   const GAP = 12;
   let layout = $derived.by(() => {
     const w = work;
-    if (!w || !blockW) return [] as { src: string; width: number }[];
+    if (!w || !blockW) return [] as { src: string; width: number; height: number }[];
     const ratio = (src: string) => ratios[src] ?? 1.5;
     const all = [w.url, ...w.images.filter(i => i !== w.url)];
 
@@ -77,8 +77,38 @@
     const room = blockW - GAP * (frames.length - 1);
     const total = natural.reduce((a, b) => a + b, 0);
     const shrink = Math.min(1, room / total);
-    return frames.map((src, i) => ({ src, width: natural[i] * shrink }));
+    // Next to a film nothing is cropped: both get smaller together
+    const height = w.videoUrl ? blockH * shrink : blockH;
+    return frames.map((src, i) => ({ src, width: natural[i] * shrink, height }));
   });
+
+  // A project with a film plays it here, silently and on repeat, where its still would be.
+  // Visitors who ask for less motion get the still.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const plays = (w: WorkItem, src: string) => !still && !!w.videoUrl && src === w.images[0];
+  // It starts silent every time the project comes into view; the button turns the sound on
+  let film: HTMLVideoElement | undefined = $state();
+  let sound = $state(false);
+  function startSilent(node: HTMLVideoElement) {
+    film = node;
+    sound = false;
+    node.muted = true; // set from code: the attribute alone doesn't always count for autoplay
+    node.play().catch(() => {});
+    return {
+      destroy() {
+        if (film === node) film = undefined;
+      }
+    };
+  }
+  function toggleSound() {
+    if (!film) return;
+    sound = !sound;
+    film.muted = !sound;
+    if (film.paused) film.play().catch(() => {});
+  }
+  // Where the film sits in the block, for the button on top of it
+  let filmLeft = $derived((blockW - layout.reduce((sum, t) => sum + t.width, 0) - GAP * (layout.length - 1)) / 2);
+  let filmBottom = $derived((blockH - (layout[0]?.height ?? 0)) / 2);
 
   // One dot per project. The current one becomes the square in the top-left corner; the ones
   // before it slide up out of view.
@@ -147,7 +177,7 @@
       aria-label={w.title}
       tabindex={key === step ? -1 : 0}
     >
-      <span class="dot" style:--colour={colours[w.id]}></span>
+      <span class="dot" class:neutral={w.meta?.neutral} style:--colour={colours[w.id]}></span>
       <span class="label">{w.title}</span>
     </button>
   {/each}
@@ -169,7 +199,9 @@
     bind:step
     count={ordered.length}
     itemAt={i => {
-      const src = ordered[i].home?.[0] ?? ordered[i].url;
+      const w = ordered[i];
+      // One picture per project here: for a film that is its poster, the last home pick
+      const src = (w.videoUrl ? w.home?.at(-1) : w.home?.[0]) ?? w.url;
       return { src, alt: ordered[i].title, href: ordered[i].href, ratio: ratios[src] };
     }}
     {viewH}
@@ -178,17 +210,30 @@
 <div class="stage grid">
   {#if work}
     <a href={work.href} class="block" bind:clientWidth={blockW} bind:clientHeight={blockH}>
-      {#each layout as { src, width } (src)}
-        <span class="tile" style:width="{width}px">
-          <Frame {src} alt={work.title} sizes="50vw" />
+      {#each layout as { src, width, height } (src)}
+        <span class="tile" style:width="{width}px" style:height="{height}px">
+          {#if plays(work, src)}
+            <video use:startSilent src={work.videoUrl} poster={displaySrc(src)} loop playsinline muted aria-label={work.title}></video>
+          {:else}
+            <Frame {src} alt={work.title} sizes="50vw" />
+          {/if}
         </span>
       {/each}
     </a>
+    {#if film}
+      <!-- Beside the link, not in it, so it doesn't open the project -->
+      <div class="over">
+        <button class="cell" style:left="{filmLeft + GAP}px" style:bottom="{filmBottom + GAP}px" onclick={toggleSound}>
+          {sound ? 'Geluid uit' : 'Geluid aan'}
+        </button>
+      </div>
+    {/if}
   {/if}
 </div>
 {/if}
 
 <style>
+  .dot.neutral { filter: grayscale(1); }
   .dots {
     position: fixed;
     top: var(--nav-h);
@@ -285,8 +330,18 @@
     align-items: center;
   }
 
+  .over {
+    grid-column: 2 / 12;
+    grid-row: 1;
+    position: relative;
+    height: 64vh;
+    pointer-events: none;
+  }
+  .over button { position: absolute; cursor: pointer; pointer-events: auto; }
+
   .block {
     grid-column: 2 / 12;
+    grid-row: 1;
     height: 64vh;
     display: flex;
     justify-content: center;
@@ -299,7 +354,7 @@
     max-width: 100%;
     flex: none;
   }
-
+  .tile video { display: block; width: 100%; height: 100%; object-fit: cover; }
 
   @media (max-width: 768px) {
     .label { display: none; }

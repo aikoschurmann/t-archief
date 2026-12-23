@@ -107,8 +107,8 @@ export function loadWorks(): WorkItem[] {
     const files = folderFiles[folderPath];
     const lookup = (fileName: string) => files[photoName(fileName)];
     
-    // Set default cover to first image if not video
-    if (item.type !== 'video' && item.images.length > 0) {
+    // The first image is the cover; for a video that is its poster
+    if (item.images.length > 0) {
       item.url = item.images[0];
     }
 

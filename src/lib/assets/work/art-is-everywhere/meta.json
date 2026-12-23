@@ -1,0 +1,21 @@
+{
+  "title": "Art is everywhere",
+  "category": "Video",
+  "year": 2026,
+  "order": 3,
+  "context": "Art is everywhere: een korte film in zwart-wit over kunst op straat in Leuven en Brussel.",
+  "duration": "0:25",
+  "section": "vrij",
+  "image_order": [
+    "art-is-everywhere-01",
+    "art-is-everywhere-11",
+    "art-is-everywhere-06",
+    "art-is-everywhere-12"
+  ],
+  "neutral": true,
+  "home": [
+    "art-is-everywhere-01",
+    "art-is-everywhere-11"
+  ],
+  "home_after": "24u"
+}

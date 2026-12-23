@@ -3,6 +3,7 @@
   import type { WorkItem } from '../utils/workLoader';
   import { displaySrc, srcsetFor, pad, photoDotColours, projectSwatches, aspectRatio } from './media';
   import Strip from './Strip.svelte';
+  import Film from './Film.svelte';
   import { navigate } from './router.svelte';
   import { altFor } from '../site';
 
@@ -35,9 +36,13 @@
     for (const img of item.images) aspectRatio(img).then(r => (ratios[img] = r));
   });
   const ROW = 32;
-  const alt = (i: number) => altFor(item.title, item.meta?.category, i, item.images.length);
+  // A project with a video shows it first, with the first image as its still; the rest are stills
+  const alt = (i: number) => item.videoUrl
+    ? `Still uit ${item.title}, ${i + 1} van ${item.images.length}`
+    : altFor(item.title, item.meta?.category, i, item.images.length);
+  let category = $derived([item.meta?.category, item.videoUrl && item.meta?.duration].filter(Boolean).join(' · '));
   // The same as the desktop bar: category and year
-  let details = $derived([item.meta?.category, item.meta?.year ?? item.meta?.date].filter(Boolean));
+  let details = $derived([category, item.meta?.year ?? item.meta?.date].filter(Boolean));
 
   $effect(() => {
     photoDotColours(item.images).then(list => {
@@ -138,7 +143,7 @@
 <svelte:window onkeydown={onKey} onresize={measure} bind:innerWidth={viewW} bind:innerHeight={viewH} />
 
 {#if mobile}
-  <div class="m-dots" aria-hidden="true">
+  <div class="m-dots" class:neutral={item.meta?.neutral} aria-hidden="true">
     {#each rows as k (k)}
       <span
         class="m-dot"
@@ -165,18 +170,23 @@
     itemAt={i => ({ src: item.images[i], alt: alt(i), ratio: ratios[item.images[i]] })}
     fit="contain"
     {viewH}
+    first={item.videoUrl ? film : undefined}
   />
 {/if}
 
+{#snippet film()}
+  <Film src={item.videoUrl!} poster={item.images[0]} title={item.title} duration={item.meta?.duration} />
+{/snippet}
+
 <div class="project">
   <!-- Everything about the project in one bar next to its colours (the counter is in the top bar) -->
-  <div class="meta grid">
+  <div class="meta grid" class:neutral={item.meta?.neutral}>
     <span class="name">
       <span class="dot" style:background={colour}></span>
       <span class="cell title">{item.title}</span>
     </span>
-    {#if item.meta?.category}
-      <span class="cell cat">{item.meta.category}</span>
+    {#if category}
+      <span class="cell cat">{category}</span>
     {/if}
     {#if item.meta?.year ?? item.meta?.date ?? item.description}
       <span class="cell year">{item.meta?.year ?? item.meta?.date ?? item.description}</span>
@@ -189,8 +199,11 @@
   </div>
 
   <div class="track" bind:this={track} onscroll={onScroll}>
+    <!-- Rendered once, here or in the phone layout, so the sound never plays double -->
+    {#if item.videoUrl && !mobile}{@render film()}{/if}
     {#each item.images as img, i}
-      <button class="slide" onclick={() => goTo(i === current ? i + 1 : i)} aria-label="Beeld {pad(i + 1)}">
+      {#if !(item.videoUrl && i === 0)}
+      <div class="slide">
         <img
           src={displaySrc(img)}
           srcset={srcsetFor(img)}
@@ -199,7 +212,8 @@
           loading={i < 3 ? 'eager' : 'lazy'}
           onload={measure}
         />
-      </button>
+      </div>
+      {/if}
     {/each}
   </div>
 
@@ -209,6 +223,9 @@
 </div>
 
 <style>
+  /* Black & white work without a warm tone: plain greys instead of the sepia ones */
+  .neutral { filter: grayscale(1); }
+
   .project {
     height: 100vh;
     display: flex;
@@ -261,7 +278,6 @@
   .slide {
     flex: none;
     height: 100%;
-    cursor: e-resize;
     padding: 0;
   }
   .slide img {

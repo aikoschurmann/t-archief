@@ -17,6 +17,13 @@
   let works = allWorks.filter(w => w.visible && w.images.length > 0);
   // Stage and event work leads; landscape and portrait sit apart as "Vrij werk"
   let mainWorks = works.filter(w => w.meta?.section !== FREE_WORK);
+  // The home page shows the main work. Free work joins it with `home_after` in meta.json: the
+  // folder of the project it follows (at the end if that one isn't shown)
+  let homeWorks = [...mainWorks];
+  for (const w of works.filter(w => w.meta?.home_after && !mainWorks.includes(w))) {
+    const at = homeWorks.findIndex(m => m.folder === w.meta?.home_after);
+    homeWorks.splice(at < 0 ? homeWorks.length : at + 1, 0, w);
+  }
 
   let slide = $state(0);
   let homeSlide = $state(0);
@@ -36,7 +43,7 @@
 
   // Coming back home lands on the project you were looking at, not on the first one
   $effect(() => {
-    if (activeWork && mainWorks.includes(activeWork)) homeSlide = mainWorks.indexOf(activeWork);
+    if (activeWork && homeWorks.includes(activeWork)) homeSlide = homeWorks.indexOf(activeWork);
   });
 
   let page = $derived(
@@ -98,7 +105,7 @@
   <TopBar
     {page}
     back={!!activeWork}
-    counter={page === 'home' ? `${pad(homeSlide + 1)} / ${pad(mainWorks.length)}`
+    counter={page === 'home' ? `${pad(homeSlide + 1)} / ${pad(homeWorks.length)}`
       : activeWork ? `${pad(slide + 1)} / ${pad(activeWork.images.length)}` : ''}
   />
 
@@ -111,7 +118,7 @@
   {:else if page === 'index'}
     <IndexView {works} {colours} />
   {:else}
-    <HomeView works={mainWorks} {colours} bind:current={homeSlide} />
+    <HomeView works={homeWorks} {colours} bind:current={homeSlide} />
   {/if}
 
   <BottomBar {page} {lang} back={!!activeWork} />
