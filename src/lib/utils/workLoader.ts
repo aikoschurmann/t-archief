@@ -3,7 +3,7 @@
  * Scans src/lib/assets/work and resolves items based on folder contents.
  */
 
-// Only the optimised variants are imported (made by process_images_optimized.py). The large
+// Only the optimised variants are imported (made by scripts/process_images_optimized.py). The large
 // originals stay on disk, out of git and out of the build.
 const variantFiles = import.meta.glob('/src/lib/assets/work/**/*_{sm,md,blur}.webp', { eager: true, query: '?url', import: 'default' });
 const videoFiles = import.meta.glob('/src/lib/assets/work/**/*.{mp4,MP4}', { eager: true, query: '?url', import: 'default' });

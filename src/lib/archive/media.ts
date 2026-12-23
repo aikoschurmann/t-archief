@@ -16,7 +16,7 @@ export function displaySrc(url: string) {
 }
 
 /*
- * Photo colours are measured once by process_images_optimized.py and stored in colours.json,
+ * Photo colours are measured once by scripts/process_images_optimized.py and stored in colours.json,
  * instead of read from a canvas here: Safari adds noise to canvas pixel reads, so every
  * browser would show slightly different dots. Photos added since the script last ran have no
  * entry yet and count as grey until it runs again.

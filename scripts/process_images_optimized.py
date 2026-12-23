@@ -5,6 +5,9 @@ import glob
 import json
 import time
 
+# Work from the project folder, wherever this is started from
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+
 # Configuration
 INPUT_DIR = 'src/lib/assets/work'
 SIZES = {
